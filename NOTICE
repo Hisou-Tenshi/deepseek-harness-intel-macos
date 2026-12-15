@@ -1,0 +1,32 @@
+Third-party notices
+===================
+
+This repository (documentation, scripts and GitHub Actions workflows) is licensed
+under the GNU Affero General Public License v3.0 only (AGPL-3.0-only). See LICENSE.
+
+It does NOT contain the source code of DeepSeek Harness. The build workflow fetches
+the upstream source at build time from the official repository and packages it into
+unsigned build artifacts.
+
+Upstream and bundled components keep their own licenses:
+
+- DeepSeek Harness (deepseek-ai/deepseek-harness, tag dsh-v0.3.0-rc.2)
+  License: MIT (Copyright (c) 2026 DeepSeek)
+  Source:  https://github.com/deepseek-ai/deepseek-harness
+  Note:    the build outputs (DMG / app zip) are derivative works of the upstream
+           MIT-licensed project and remain subject to the MIT license and to
+           DeepSeek's brand guidelines. This repository is an unofficial community
+           build and is not affiliated with or endorsed by DeepSeek.
+
+- @deepseek-ai/dsh-cua-macos@0.3.0-rc.2 (official notarized Computer Use helper,
+  "DSH Computer Use.app" for darwin-x64 and darwin-arm64)
+  License: MIT
+  Source:  https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.3.0-rc.2.tgz
+  Note:    the helper applications are copied unmodified from the published npm
+           package; their Developer ID signature and Apple notarization (Team
+           NAN929V4UM) are preserved.
+
+- Electron 44.11.5 and other third-party npm/Python packages bundled in the
+  DeepSeek Harness runtime keep their respective licenses; see the upstream
+  THIRD_PARTY_NOTICES.md and the license files shipped inside the app bundle
+  (Contents/Resources/app.asar.unpacked, Contents/Resources/runtime).

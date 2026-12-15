@@ -1,0 +1,175 @@
+name: Build Intel macOS DMG
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to create/update (leave empty to only build and upload a workflow artifact)"
+        required: false
+        default: "dsh-v0.3.0-rc.2-intel-r1"
+      prerelease:
+        description: "Mark the GitHub Release as a pre-release"
+        required: false
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-macos-x64-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DSH_TAG: dsh-v0.3.0-rc.2
+  DSH_REPO: https://github.com/deepseek-ai/deepseek-harness.git
+  CUA_PKG_VERSION: 0.3.0-rc.2
+  EXPECTED_VERSION: 0.3.0-rc.2
+  NODE_VERSION: 24.24.0
+  PNPM_VERSION: 11.28.5
+  SRC_DIR: .work/dsh-src
+
+jobs:
+  build:
+    name: macos-15-intel / x64 unsigned DMG
+    # GitHub-hosted Intel runner (4 vCPU, 14 GB RAM, x86_64). The upstream packaging flow
+    # takes roughly 30-90 minutes; keep a generous job ceiling.
+    runs-on: macos-15-intel
+    timeout-minutes: 240
+    steps:
+      - name: Checkout build repository
+        uses: actions/checkout@v4
+
+      - name: Diagnostics
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          echo "cpus=$(sysctl -n hw.ncpu) mem_bytes=$(sysctl -n hw.memsize)"
+          df -h /
+          xcode-select -p
+          xcodebuild -version || true
+          swift --version || true
+
+      - name: Clone DeepSeek Harness source
+        run: |
+          set -euo pipefail
+          mkdir -p .work
+          git clone --depth 1 --branch "$DSH_TAG" "$DSH_REPO" "$SRC_DIR"
+          git -C "$SRC_DIR" rev-parse HEAD
+          df -h /
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: .work/dsh-src/pnpm-lock.yaml
+
+      - name: Install workspace dependencies
+        working-directory: .work/dsh-src
+        run: pnpm install --frozen-lockfile --reporter=append-only
+
+      - name: Stage official notarized Computer Use helper
+        env:
+          NPM_REGISTRY: https://registry.npmjs.org
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-cua-helper.sh .work/cua-helper-artifact .work/dsh-src
+
+      - name: Patch ignore rules so pnpm pack keeps the helper
+        run: |
+          set -euo pipefail
+          bash scripts/patch-for-unsigned-pack.sh .work/dsh-src
+
+      - name: Build unsigned x64 DMG (full native runtime)
+        working-directory: .work/dsh-src
+        env:
+          CI: "1"
+        run: |
+          set -euo pipefail
+          pnpm run package:desktop:mac:x64:unsigned
+          df -h /
+
+      - name: Collect DMG, app zip and checksums
+        run: |
+          set -euo pipefail
+          DIST=".work/dist"
+          mkdir -p "$DIST"
+          ART="$SRC_DIR/apps/desktop/.desktop-build/targets/mac-x64/unsigned-artifacts"
+          DMG="$ART/deepseek-harness-${EXPECTED_VERSION}-mac-x64-unsigned.dmg"
+          test -f "$DMG"
+          cp "$DMG" "$DIST/"
+          ditto -c -k --keepParent "$ART/mac/DeepSeek Harness.app" \
+            "$DIST/DeepSeek-Harness-${EXPECTED_VERSION}-mac-x64-unsigned-app.zip"
+          (cd "$DIST" && shasum -a 256 ./*.dmg ./*.zip > SHA256SUMS.txt)
+          ls -lh "$DIST"
+          cat "$DIST/SHA256SUMS.txt"
+
+      - name: Verify DMG contents and signatures
+        run: |
+          set -euo pipefail
+          bash scripts/verify-dmg.sh \
+            ".work/dist/deepseek-harness-${EXPECTED_VERSION}-mac-x64-unsigned.dmg"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deepseek-harness-${{ env.EXPECTED_VERSION }}-mac-x64-unsigned
+          path: .work/dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+            PRERELEASE="true"
+            if [ "$INPUT_PRERELEASE" = "false" ]; then PRERELEASE="false"; fi
+          else
+            TAG="$GITHUB_REF_NAME"
+            PRERELEASE="true"
+          fi
+          echo "release tag: $TAG (prerelease=$PRERELEASE)"
+          DIST=".work/dist"
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          {
+            cat docs/RELEASE_NOTES.md
+            echo
+            echo "### SHA-256"
+            echo
+            echo '```'
+            cat "$DIST/SHA256SUMS.txt"
+            echo '```'
+            echo
+            echo "- Upstream source: \`deepseek-ai/deepseek-harness\` tag \`$DSH_TAG\`"
+            echo "- Built by workflow run [$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on \`macos-15-intel\` (commit \`$GITHUB_SHA\`)."
+          } > "$NOTES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG exists; uploading assets with --clobber"
+            gh release upload "$TAG" "$DIST"/* --clobber
+          else
+            extra=()
+            if [ "$PRERELEASE" = "true" ]; then extra+=(--prerelease); fi
+            gh release create "$TAG" "$DIST"/* \
+              --title "DeepSeek Harness ${EXPECTED_VERSION} — Intel macOS (x86_64) unsigned DMG" \
+              --notes-file "$NOTES" \
+              --target "$GITHUB_SHA" \
+              "${extra[@]}"
+          fi
