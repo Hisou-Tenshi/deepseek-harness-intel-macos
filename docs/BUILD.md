@@ -107,7 +107,7 @@ CI=1 pnpm run package:desktop:mac:x64:unsigned
 7. `electron-builder`：生成 `DeepSeek Harness.app`（ad-hoc 签名 + hardened runtime），按 `asarUnpack` 把 `dsh-cua-macos/native/bin/**`、`libreoffice-kit-*`、`*.node` 等解包到 `app.asar.unpacked`，然后生成 DMG；
 8. `smoke-packaged-runtime.ts --unsigned`：对打包后的运行时做冒烟（CLI 离线插件装卸、web 服务、Office 技能、DOCX/XLSX/PPTX 转换等）。
 
-首次完整运行在 16 线程 i9 / 32GB 上约 **29 分钟**；4 核 GitHub runner 上约 1-2 小时。
+首次完整运行在 16 线程 i9 / 32GB 上约 **29 分钟**；GitHub Actions `macos-15-intel` 上实测约 **35 分钟**（其中打包步骤约 26.5 分钟）。
 
 ### 3.6 产物位置
 

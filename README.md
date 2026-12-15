@@ -28,7 +28,7 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases) 下载：
+前往 [Releases](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases) 下载（当前已发布构建：[`dsh-v0.3.0-rc.2-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.2-intel-r1)，由 [Actions run 49534692753](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/49534692753) 在 `macos-15-intel` 上构建，约 35 分钟）：
 
 | 文件 | 说明 |
 |---|---|
@@ -59,6 +59,8 @@ open "/Applications/DeepSeek Harness.app"
 - 未签名构建**没有** `app-update.yml`，不会联系官方更新源
 
 **签名说明**：App 本体为 **ad-hoc 签名 + hardened runtime、未公证**（构建机无 Developer ID 证书），`spctl` 会拒绝它；本机构建/安装可直接运行，跨机需要移除 quarantine 属性。内置 `DSH Computer Use.app` 的 `spctl` 为 `accepted (Notarized Developer ID)`。
+
+> 已验证：`dsh-v0.3.0-rc.2-intel-r1` 的 DMG 已在一台 Intel Mac 上重新下载，SHA-256 与 `SHA256SUMS.txt` 一致（`6c7c90a7…8719`），`scripts/verify-dmg.sh` 全部通过（版本 `0.3.0-rc.2`、`x86_64`、App 与公证 helper 签名、内置 CLI `0.3.0-rc.2`）。
 
 ---
 
@@ -91,7 +93,7 @@ open "/Applications/DeepSeek Harness.app"
 1. Fork 或使用本仓库；
 2. **Actions → Build Intel macOS DMG → Run workflow**；
 3. `release_tag` 填要发布的标签（默认 `dsh-v0.3.0-rc.2-intel-r1`，留空则只构建并上传 artifact，不发 Release）；
-4. 等待约 1-2 小时（4 vCPU Intel runner），完成后在 **Releases** 与本次 run 的 **Artifacts** 中获取 DMG / zip / `SHA256SUMS.txt`。
+4. 等待约 35 分钟（4 vCPU Intel runner 实测），完成后在 **Releases** 与本次 run 的 **Artifacts** 中获取 DMG / zip / `SHA256SUMS.txt`。
 
 推送 `v*` 标签也会自动触发并发布 pre-release。细节见 [`docs/CI.md`](docs/CI.md)。
 

@@ -62,7 +62,7 @@ git push origin v0.3.0-rc.2-intel.1
 
 - `permissions: contents: write`：发布 Release 所需（使用内置 `github.token`，无需额外 Secrets）。
 - `concurrency: build-macos-x64-${{ github.ref }}`：同一分支/标签不并发，避免 Release 上传竞争。
-- `timeout-minutes: 240`：4 核 Intel runner 上完整构建约 1-2 小时，留足余量。
+- `timeout-minutes: 240`：实测在 `macos-15-intel` 上整条工作流约 **35 分钟**（2026-12-15 首次运行：依赖安装约 2 分 14 秒，helper staging 4 秒，`Build unsigned x64 DMG` 约 26 分 35 秒，收集约 54 秒，DMG 校验约 1 分钟，上传约 38 秒，发布约 33 秒），240 分钟上限留足余量。
 - 磁盘：runner 约 14 GB SSD，流程只保留必要产物；若后续加入缓存导致空间不足，可删掉 `.work/dsh-src/apps/desktop/.desktop-build/targets/mac-x64/{dsh,electron,runtime}` 后再打包上传（收集与校验只需要 `unsigned-artifacts/`）。
 
 ---

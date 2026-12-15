@@ -212,7 +212,7 @@ spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # accepte
 
 - **必须选 Intel runner**：`macos-15-intel`（或 `macos-26-intel`）是 4 vCPU / 14 GB RAM / x86_64；`macos-14`、`macos-15`、`macos-26`、`macos-latest` 都是 arm64，无法产出 x64 App（`package-target.ts` 也要求 `mac-arm64` 只能在 arm64 主机上构建）。
 - **磁盘 14 GB**：完整构建（源码 + node_modules + Electron/runtime/dsh + unsigned-artifacts + DMG + zip）约 10-12 GB，构建前后各打一次 `df -h` 观察；不要在 runner 上保留旧产物或额外缓存。
-- **耗时**：4 核 Intel runner 上完整打包约 1-2 小时，`timeout-minutes` 至少设 240；本地 16 线程 i9 首次约 29 分钟。
+- **耗时**：`macos-15-intel` 上实测整条约 35 分钟（其中 `Build unsigned x64 DMG` 约 26.5 分钟）；本地 16 线程 i9 首次约 29 分钟。`timeout-minutes` 至少设 240 以留余量。
 - **`pnpm/action-setup` 版本**：与根 `package.json` 的 `packageManager: pnpm@11.28.5` 保持一致；`actions/setup-node` 的 `cache: pnpm` 需要先装好 pnpm 再运行。
 - **Release 权限**：workflow 需要 `permissions: contents: write`，发布步骤用内置 `GH_TOKEN: ${{ github.token }}`；已存在的 release 用 `gh release upload --clobber` 覆盖资产。
 - **触发方式**：`workflow_dispatch`（可填 `release_tag`，留空则只构建并上传 workflow artifact）或推送 `v*` 标签。
