@@ -1,10 +1,10 @@
-# DeepSeek Harness 0.3.0-rc.2 — Intel macOS 构建仓库
+# DeepSeek Harness — Intel macOS 构建仓库
 
 [![Build Intel macOS DMG](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/workflows/build-macos-x64.yml/badge.svg)](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/workflows/build-macos-x64.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Hisou-Tenshi/deepseek-harness-intel-macos?include_prereleases)](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases)
 
-在 **Intel（x86_64）Mac** 上从官方源码构建 DeepSeek Harness `0.3.0-rc.2` 桌面 App（含完整原生运行时与官方已公证的 Computer Use helper）的完整方法、避坑记录，以及可直接复用的 GitHub Actions 打包流水线。
+在 **Intel（x86_64）Mac** 上从官方源码构建 DeepSeek Harness 桌面 App（含完整原生运行时与官方已公证的 Computer Use helper）的完整方法、避坑记录，以及可直接复用的 GitHub Actions 打包流水线。当前最新构建为 **`0.3.0-rc.5`**（[`dsh-v0.3.0-rc.5-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.5-intel-r1)），流水线已参数化，可传入任意上游版本。
 
 > 非官方社区构建，与 DeepSeek 无关。上游 `deepseek-ai/deepseek-harness` 为 MIT 许可；本仓库的脚本、文档与工作流为 AGPL-3.0，详见 [`NOTICE`](NOTICE) 与 [`LICENSE`](LICENSE)。
 
@@ -28,12 +28,12 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases) 下载（当前已发布构建：[`dsh-v0.3.0-rc.2-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.2-intel-r1)，由 [Actions run 49534692753](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/49534692753) 在 `macos-15-intel` 上构建，约 35 分钟）：
+前往 [Releases](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases) 下载（当前最新：[`dsh-v0.3.0-rc.5-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.5-intel-r1)，由 [Actions run 51306869943](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/51306869943) 在 `macos-15-intel` 上构建，约 40 分钟；较早的 `0.3.0-rc.2` 构建为 [`dsh-v0.3.0-rc.2-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.2-intel-r1)）：
 
 | 文件 | 说明 |
 |---|---|
-| `deepseek-harness-0.3.0-rc.2-mac-x64-unsigned.dmg` | 安装镜像：打开后把 **DeepSeek Harness.app** 拖入 `/Applications` |
-| `DeepSeek-Harness-0.3.0-rc.2-mac-x64-unsigned-app.zip` | App 压缩包（直接替换已有 App 时使用） |
+| `deepseek-harness-0.3.0-rc.5-mac-x64-unsigned.dmg` | 安装镜像：打开后把 **DeepSeek Harness.app** 拖入 `/Applications` |
+| `DeepSeek-Harness-0.3.0-rc.5-mac-x64-unsigned-app.zip` | App 压缩包（直接替换已有 App 时使用） |
 | `SHA256SUMS.txt` | SHA-256 校验和 |
 
 安装（未签名/未公证的 App 首次打开会被 Gatekeeper 拦截）：
@@ -47,9 +47,9 @@ xattr -dr com.apple.quarantine "/Applications/DeepSeek Harness.app"
 open "/Applications/DeepSeek Harness.app"
 ```
 
-**产物包含的原生能力**（`0.3.0-rc.2` 完整运行时）：
+**产物包含的原生能力**（`0.3.0-rc.5` 完整运行时）：
 
-- `x86_64` Electron 44.11.5 桌面外壳，版本 `0.3.0-rc.2`，bundle id `com.deepseek.harness`
+- `x86_64` Electron 44.11.5 桌面外壳，版本 `0.3.0-rc.5`，bundle id `com.deepseek.harness`
 - 完整 dsh 运行时：Node 24.22.3、Python 运行时、pnpm 11.28.5、Office/LibreOffice 引擎、`dsh` CLI（`Contents/Resources/runtime/cli/bin/dsh`）
 - Computer Use 动画器 `dsh-cua-animator`（Swift 构建，x64）
 - 官方公证的 `DSH Computer Use.app` 双架构 helper，位于
@@ -60,7 +60,7 @@ open "/Applications/DeepSeek Harness.app"
 
 **签名说明**：App 本体为 **ad-hoc 签名 + hardened runtime、未公证**（构建机无 Developer ID 证书），`spctl` 会拒绝它；本机构建/安装可直接运行，跨机需要移除 quarantine 属性。内置 `DSH Computer Use.app` 的 `spctl` 为 `accepted (Notarized Developer ID)`。
 
-> 已验证：`dsh-v0.3.0-rc.2-intel-r1` 的 DMG 已在一台 Intel Mac 上重新下载，SHA-256 与 `SHA256SUMS.txt` 一致（`6c7c90a7…8719`），`scripts/verify-dmg.sh` 全部通过（版本 `0.3.0-rc.2`、`x86_64`、App 与公证 helper 签名、内置 CLI `0.3.0-rc.2`）。
+> 已验证：`dsh-v0.3.0-rc.5-intel-r1` 的 DMG 已在一台 Intel Mac 上重新下载，SHA-256 与 `SHA256SUMS.txt` 一致（`fa32fa16…462d`），`scripts/verify-dmg.sh` 全部通过（版本 `0.3.0-rc.5`、`x86_64`、App 与公证 helper 签名、内置 CLI `0.3.0-rc.5`）。较早的 `dsh-v0.3.0-rc.2-intel-r1` 同样通过校验（SHA-256 `6c7c90a7…8719`）。
 
 ---
 
@@ -92,10 +92,10 @@ open "/Applications/DeepSeek Harness.app"
 
 1. Fork 或使用本仓库；
 2. **Actions → Build Intel macOS DMG → Run workflow**；
-3. `release_tag` 填要发布的标签（默认 `dsh-v0.3.0-rc.2-intel-r1`，留空则只构建并上传 artifact，不发 Release）；
-4. 等待约 35 分钟（4 vCPU Intel runner 实测），完成后在 **Releases** 与本次 run 的 **Artifacts** 中获取 DMG / zip / `SHA256SUMS.txt`。
+3. 填写 `dsh_tag`、`version`、`cua_version`（默认均为 `0.3.0-rc.5`）以及 `release_tag`（默认 `dsh-v0.3.0-rc.5-intel-r1`，留空则只构建并上传 artifact，不发 Release）；
+4. 等待约 35–40 分钟（4 vCPU Intel runner 实测），完成后在 **Releases** 与本次 run 的 **Artifacts** 中获取 DMG / zip / `SHA256SUMS.txt`。
 
-推送 `v*` 标签也会自动触发并发布 pre-release。细节见 [`docs/CI.md`](docs/CI.md)。
+推送 `v*` 标签也会自动触发并发布 pre-release（使用 workflow `env` 默认版本）。细节见 [`docs/CI.md`](docs/CI.md)。
 
 ### 方式 B：本地构建
 
@@ -110,9 +110,9 @@ scripts/build-local.sh
 
 脚本与 CI 执行的步骤完全一致（详见 [`docs/BUILD.md`](docs/BUILD.md)）：
 
-1. `git clone --depth 1 --branch dsh-v0.3.0-rc.2` 官方源码；
+1. `git clone --depth 1 --branch dsh-v0.3.0-rc.5` 官方源码（可用 `DSH_TAG` 覆盖）；
 2. `pnpm install --frozen-lockfile`；
-3. `scripts/fetch-cua-helper.sh`：下载官方 `@deepseek-ai/dsh-cua-macos@0.3.0-rc.2` tgz，调用上游 `scripts/cua-helper/stage.ts --from <artifact>` 校验摘要并 staging helper；
+3. `scripts/fetch-cua-helper.sh`：下载官方 `@deepseek-ai/dsh-cua-macos@0.3.0-rc.5` tgz（默认从源码包读取版本），调用上游 `scripts/cua-helper/stage.ts --from <artifact>` 校验摘要并 staging helper；
 4. `scripts/patch-for-unsigned-pack.sh`：移走 `native/.gitignore`、新增空 `.npmignore`，使 `pnpm pack` 带上 `native/bin` 与 `cua-helper.json`，并试打包验证；
 5. `pnpm run package:desktop:mac:x64:unsigned`：上游完整打包流程（build gates → pack → prepare:runtime → prepare:packages → prepare:dsh → electron-builder 生成 App + DMG → 运行时冒烟）；
 6. `scripts/verify-dmg.sh`：挂载 DMG 校验版本、架构、签名、helper 与内置 CLI。
