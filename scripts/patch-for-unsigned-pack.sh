@@ -27,11 +27,12 @@ fi
 echo "[pack-patch] wrote empty $PKG/.npmignore (overrides root .gitignore for cua-helper.json)"
 
 # Prove the packed tarball now carries the helper before spending time on the full build.
+PKG_VERSION="$(node -p "require('${PKG}/package.json').version")"
 probe="$(mktemp -d "${TMPDIR:-/tmp}/dsh-pack-probe.XXXXXX")"
 trap 'rm -rf "$probe"' EXIT
 cd "$SOURCE_ROOT"
 pnpm pack --filter @deepseek-ai/dsh-cua-macos --pack-destination "$probe" >/dev/null
-tarball="$probe/deepseek-ai-dsh-cua-macos-0.3.0-rc.2.tgz"
+tarball="$probe/deepseek-ai-dsh-cua-macos-${PKG_VERSION}.tgz"
 if [ -f "$tarball" ]; then
   entries="$(tar -tzf "$tarball" | grep -c 'package/native/bin/' || true)"
   helper="$(tar -tzf "$tarball" | grep -c 'package/cua-helper.json' || true)"

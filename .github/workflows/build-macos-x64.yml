@@ -3,10 +3,22 @@ name: Build Intel macOS DMG
 on:
   workflow_dispatch:
     inputs:
+      dsh_tag:
+        description: "Upstream git tag to build (e.g. dsh-v0.3.0-rc.5)"
+        required: false
+        default: "dsh-v0.3.0-rc.5"
+      version:
+        description: "Version derived from dsh_tag (must equal dsh_tag without the dsh-v prefix)"
+        required: false
+        default: "0.3.0-rc.5"
+      cua_version:
+        description: "Version of @deepseek-ai/dsh-cua-macos to stage (normally equals version)"
+        required: false
+        default: "0.3.0-rc.5"
       release_tag:
         description: "Release tag to create/update (leave empty to only build and upload a workflow artifact)"
         required: false
-        default: "dsh-v0.3.0-rc.2-intel-r1"
+        default: "dsh-v0.3.0-rc.5-intel-r1"
       prerelease:
         description: "Mark the GitHub Release as a pre-release"
         required: false
@@ -20,14 +32,15 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-macos-x64-${{ github.ref }}
+  group: build-macos-x64-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 env:
-  DSH_TAG: dsh-v0.3.0-rc.2
+  # Defaults used for tag pushes; workflow_dispatch inputs override them in "Resolve build parameters".
+  DSH_TAG: dsh-v0.3.0-rc.5
   DSH_REPO: https://github.com/deepseek-ai/deepseek-harness.git
-  CUA_PKG_VERSION: 0.3.0-rc.2
-  EXPECTED_VERSION: 0.3.0-rc.2
+  CUA_PKG_VERSION: 0.3.0-rc.5
+  EXPECTED_VERSION: 0.3.0-rc.5
   NODE_VERSION: 24.24.0
   PNPM_VERSION: 11.28.5
   SRC_DIR: .work/dsh-src
@@ -42,6 +55,36 @@ jobs:
     steps:
       - name: Checkout build repository
         uses: actions/checkout@v4
+
+      - name: Resolve build parameters
+        env:
+          INPUT_DSH_TAG: ${{ inputs.dsh_tag }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CUA_VERSION: ${{ inputs.cua_version }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            DSH_TAG="${INPUT_DSH_TAG:-$DSH_TAG}"
+            VERSION="${INPUT_VERSION:-${DSH_TAG#dsh-v}}"
+            CUA_VERSION="${INPUT_CUA_VERSION:-$VERSION}"
+          else
+            # Tag push (v*): use the defaults declared in workflow env.
+            VERSION="$EXPECTED_VERSION"
+            CUA_VERSION="$CUA_PKG_VERSION"
+          fi
+          if [ "$DSH_TAG" != "dsh-v${VERSION}" ]; then
+            echo "::error::dsh_tag ($DSH_TAG) must equal dsh-v<version> (dsh-v${VERSION})"
+            exit 1
+          fi
+          if [ "$CUA_VERSION" != "$VERSION" ]; then
+            echo "::warning::cua_version ($CUA_VERSION) differs from version ($VERSION); upstream helper normally matches the CLI version"
+          fi
+          {
+            echo "DSH_TAG=$DSH_TAG"
+            echo "EXPECTED_VERSION=$VERSION"
+            echo "CUA_PKG_VERSION=$CUA_VERSION"
+          } >> "$GITHUB_ENV"
+          echo "Building $DSH_TAG (version=$VERSION, cua=$CUA_VERSION)"
 
       - name: Diagnostics
         run: |
@@ -150,7 +193,7 @@ jobs:
           DIST=".work/dist"
           NOTES="$RUNNER_TEMP/release-notes.md"
           {
-            cat docs/RELEASE_NOTES.md
+            sed -e "s/__VERSION__/${EXPECTED_VERSION}/g" -e "s/__DSH_TAG__/${DSH_TAG}/g" docs/RELEASE_NOTES.md
             echo
             echo "### SHA-256"
             echo
@@ -159,6 +202,7 @@ jobs:
             echo '```'
             echo
             echo "- Upstream source: \`deepseek-ai/deepseek-harness\` tag \`$DSH_TAG\`"
+            echo "- Official notarized helper: \`@deepseek-ai/dsh-cua-macos@${CUA_PKG_VERSION}\`"
             echo "- Built by workflow run [$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on \`macos-15-intel\` (commit \`$GITHUB_SHA\`)."
           } > "$NOTES"
           if gh release view "$TAG" >/dev/null 2>&1; then

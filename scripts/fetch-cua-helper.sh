@@ -7,13 +7,18 @@
 #   source-root   DeepSeek Harness source checkout (default: current directory).
 #
 # Environment:
-#   CUA_PKG_VERSION  Version of @deepseek-ai/dsh-cua-macos (default: 0.3.0-rc.2).
+#   CUA_PKG_VERSION  Version of @deepseek-ai/dsh-cua-macos (default: the version declared in
+#                    <source-root>/packages/computer-use/cua-macos/package.json).
 #   NPM_REGISTRY     npm registry origin (default: https://registry.npmjs.org).
 set -euo pipefail
 
 ARTIFACT_DIR="${1:?usage: fetch-cua-helper.sh <artifact-dir> [source-root]}"
 SOURCE_ROOT="${2:-$PWD}"
-PKG_VERSION="${CUA_PKG_VERSION:-0.3.0-rc.2}"
+SOURCE_ROOT="$(cd "$SOURCE_ROOT" && pwd)"
+if [ -z "${CUA_PKG_VERSION:-}" ]; then
+  CUA_PKG_VERSION="$(node -p "require('${SOURCE_ROOT}/packages/computer-use/cua-macos/package.json').version")"
+fi
+PKG_VERSION="$CUA_PKG_VERSION"
 REGISTRY="${NPM_REGISTRY:-https://registry.npmjs.org}"
 REGISTRY="${REGISTRY%/}"
 PKG_NAME="@deepseek-ai/dsh-cua-macos"
@@ -21,7 +26,6 @@ TARBALL_URL="${REGISTRY}/${PKG_NAME}/-/dsh-cua-macos-${PKG_VERSION}.tgz"
 
 mkdir -p "$(dirname "$ARTIFACT_DIR")"
 ARTIFACT_DIR="$(cd "$(dirname "$ARTIFACT_DIR")" && pwd)/$(basename "$ARTIFACT_DIR")"
-SOURCE_ROOT="$(cd "$SOURCE_ROOT" && pwd)"
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/dsh-cua-helper.XXXXXX")"
 trap 'rm -rf "$work"' EXIT

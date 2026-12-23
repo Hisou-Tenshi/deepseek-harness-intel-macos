@@ -8,11 +8,15 @@
 #   - ~12 GB free disk space and a working network connection
 #
 # Usage: scripts/build-local.sh
-# Environment overrides: DSH_TAG, DSH_REPO, WORK_DIR, NPM_REGISTRY, PNPM_REGISTRY
+# Environment overrides: DSH_TAG (default dsh-v0.3.0-rc.5), DSH_REPO, WORK_DIR,
+#   NPM_REGISTRY, PNPM_REGISTRY, CUA_PKG_VERSION, EXPECTED_VERSION
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DSH_TAG="${DSH_TAG:-dsh-v0.3.0-rc.2}"
+DSH_TAG="${DSH_TAG:-dsh-v0.3.0-rc.5}"
+VERSION="${DSH_TAG#dsh-v}"
+export CUA_PKG_VERSION="${CUA_PKG_VERSION:-$VERSION}"
+export EXPECTED_VERSION="${EXPECTED_VERSION:-$VERSION}"
 DSH_REPO="${DSH_REPO:-https://github.com/deepseek-ai/deepseek-harness.git}"
 WORK_DIR="${WORK_DIR:-$REPO_ROOT/.work}"
 SRC_DIR="$WORK_DIR/dsh-src"
@@ -52,12 +56,12 @@ echo "== building unsigned macOS x64 DMG (this takes 30-90+ minutes) =="
 CI=1 pnpm run package:desktop:mac:x64:unsigned
 
 ART_DIR="$SRC_DIR/apps/desktop/.desktop-build/targets/mac-x64/unsigned-artifacts"
-DMG="$ART_DIR/deepseek-harness-0.3.0-rc.2-mac-x64-unsigned.dmg"
+DMG="$ART_DIR/deepseek-harness-${VERSION}-mac-x64-unsigned.dmg"
 test -f "$DMG" || { echo "DMG not found at $DMG" >&2; exit 1; }
 
 cp "$DMG" "$DIST_DIR/"
 ditto -c -k --keepParent "$ART_DIR/mac/DeepSeek Harness.app" \
-  "$DIST_DIR/DeepSeek-Harness-0.3.0-rc.2-mac-x64-unsigned-app.zip"
+  "$DIST_DIR/DeepSeek-Harness-${VERSION}-mac-x64-unsigned-app.zip"
 (cd "$DIST_DIR" && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt)
 
 bash "$REPO_ROOT/scripts/verify-dmg.sh" "$DIST_DIR/$(basename "$DMG")"

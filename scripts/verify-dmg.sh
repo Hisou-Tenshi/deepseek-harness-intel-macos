@@ -2,11 +2,11 @@
 # Mount a DeepSeek Harness DMG read-only and verify the app bundle inside it.
 #
 # Usage: verify-dmg.sh <path-to-dmg>
-# Environment: EXPECTED_VERSION (default: 0.3.0-rc.2)
+# Environment: EXPECTED_VERSION (default: 0.3.0-rc.5)
 set -euo pipefail
 
 DMG="${1:?usage: verify-dmg.sh <path-to-dmg>}"
-EXPECTED_VERSION="${EXPECTED_VERSION:-0.3.0-rc.2}"
+EXPECTED_VERSION="${EXPECTED_VERSION:-0.3.0-rc.5}"
 DMG="$(cd "$(dirname "$DMG")" && pwd)/$(basename "$DMG")"
 
 MNT="$(mktemp -d "${TMPDIR:-/tmp}/dsh-dmg.XXXXXX")"

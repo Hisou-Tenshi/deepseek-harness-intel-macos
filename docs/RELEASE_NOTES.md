@@ -1,17 +1,17 @@
-Intel (x86_64) macOS build of **DeepSeek Harness 0.3.0-rc.2**, built from the official source tag `dsh-v0.3.0-rc.2` with the full native runtime and the official notarized Computer Use helper.
+Intel (x86_64) macOS build of **DeepSeek Harness __VERSION__**, built from the official source tag `__DSH_TAG__` with the full native runtime and the official notarized Computer Use helper.
 
 ### Assets
 
 | File | Description |
 |---|---|
-| `deepseek-harness-0.3.0-rc.2-mac-x64-unsigned.dmg` | Disk image. Open it and drag **DeepSeek Harness.app** into `/Applications`. |
-| `DeepSeek-Harness-0.3.0-rc.2-mac-x64-unsigned-app.zip` | Zipped app bundle (for direct replacement or CI use). |
+| `deepseek-harness-__VERSION__-mac-x64-unsigned.dmg` | Disk image. Open it and drag **DeepSeek Harness.app** into `/Applications`. |
+| `DeepSeek-Harness-__VERSION__-mac-x64-unsigned-app.zip` | Zipped app bundle (for direct replacement or CI use). |
 | `SHA256SUMS.txt` | SHA-256 checksums. |
 
 ### What is inside
 
-- Intel `x86_64` Electron 44 app (`com.deepseek.harness`), version `0.3.0-rc.2`
-- Bundled dsh runtime `0.3.0-rc.2` (Node 24.22.3, Python runtime, Office/LibreOffice engine, `dsh` CLI at `Contents/Resources/runtime/cli/bin/dsh`)
+- Intel `x86_64` Electron app (`com.deepseek.harness`), version `__VERSION__`
+- Bundled dsh runtime `__VERSION__` (Node 24.22.3, Python runtime, Office/LibreOffice engine, `dsh` CLI at `Contents/Resources/runtime/cli/bin/dsh`)
 - `DSH Computer Use.app` helpers for both `darwin-x64` and `darwin-arm64` under `Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/`
 - The x64 helper keeps its official Developer ID signature and Apple notarization (Team `NAN929V4UM`)
 
