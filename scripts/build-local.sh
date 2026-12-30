@@ -8,12 +8,12 @@
 #   - ~12 GB free disk space and a working network connection
 #
 # Usage: scripts/build-local.sh
-# Environment overrides: DSH_TAG (default dsh-v0.3.0-rc.5), DSH_REPO, WORK_DIR,
+# Environment overrides: DSH_TAG (default dsh-v0.4.1-alpha.1), DSH_REPO, WORK_DIR,
 #   NPM_REGISTRY, PNPM_REGISTRY, CUA_PKG_VERSION, EXPECTED_VERSION
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DSH_TAG="${DSH_TAG:-dsh-v0.3.0-rc.5}"
+DSH_TAG="${DSH_TAG:-dsh-v0.4.1-alpha.1}"
 VERSION="${DSH_TAG#dsh-v}"
 export CUA_PKG_VERSION="${CUA_PKG_VERSION:-$VERSION}"
 export EXPECTED_VERSION="${EXPECTED_VERSION:-$VERSION}"

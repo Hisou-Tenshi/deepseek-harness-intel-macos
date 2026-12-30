@@ -4,21 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       dsh_tag:
-        description: "Upstream git tag to build (e.g. dsh-v0.3.0-rc.5)"
+        description: "Upstream git tag to build (e.g. dsh-v0.4.1-alpha.1)"
         required: false
-        default: "dsh-v0.3.0-rc.5"
+        default: "dsh-v0.4.1-alpha.1"
       version:
         description: "Version derived from dsh_tag (must equal dsh_tag without the dsh-v prefix)"
         required: false
-        default: "0.3.0-rc.5"
+        default: "0.4.1-alpha.1"
       cua_version:
         description: "Version of @deepseek-ai/dsh-cua-macos to stage (normally equals version)"
         required: false
-        default: "0.3.0-rc.5"
+        default: "0.4.1-alpha.1"
       release_tag:
         description: "Release tag to create/update (leave empty to only build and upload a workflow artifact)"
         required: false
-        default: "dsh-v0.3.0-rc.5-intel-r1"
+        default: "dsh-v0.4.1-alpha.1-intel-r1"
       prerelease:
         description: "Mark the GitHub Release as a pre-release"
         required: false
@@ -37,10 +37,10 @@ concurrency:
 
 env:
   # Defaults used for tag pushes; workflow_dispatch inputs override them in "Resolve build parameters".
-  DSH_TAG: dsh-v0.3.0-rc.5
+  DSH_TAG: dsh-v0.4.1-alpha.1
   DSH_REPO: https://github.com/deepseek-ai/deepseek-harness.git
-  CUA_PKG_VERSION: 0.3.0-rc.5
-  EXPECTED_VERSION: 0.3.0-rc.5
+  CUA_PKG_VERSION: 0.4.1-alpha.1
+  EXPECTED_VERSION: 0.4.1-alpha.1
   NODE_VERSION: 24.24.0
   PNPM_VERSION: 11.28.5
   SRC_DIR: .work/dsh-src
