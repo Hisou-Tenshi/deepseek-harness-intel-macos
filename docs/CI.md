@@ -69,7 +69,7 @@ git push origin v0.4.1-alpha.1-intel.1
 
 - `permissions: contents: write`：发布 Release 所需（使用内置 `github.token`，无需额外 Secrets）。
 - `concurrency: build-macos-x64-<version 或 tag>`：同一版本不并发，避免 Release 上传竞争。
-- `timeout-minutes: 240`：实测在 `macos-15-intel` 上整条工作流约 **35–40 分钟**（2026-12-15 `0.3.0-rc.2`：35 分 25 秒，构建步骤 26 分 35 秒；2026-12-23 `0.3.0-rc.5`：40 分 24 秒，构建步骤 31 分 50 秒），240 分钟上限留足余量。
+- `timeout-minutes: 240`：实测在 `macos-15-intel` 上整条工作流约 **28–40 分钟**（2026-12-15 `0.3.0-rc.2`：35 分 25 秒，构建步骤 26 分 35 秒；2026-12-23 `0.3.0-rc.5`：40 分 24 秒，构建步骤 31 分 50 秒；2026-12-30 `0.4.1-alpha.1`：27 分 52 秒，[run 52730273911](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/52730273911)），240 分钟上限留足余量。
 - 磁盘：runner 约 14 GB SSD，流程只保留必要产物；若后续加入缓存导致空间不足，可删掉 `.work/dsh-src/apps/desktop/.desktop-build/targets/mac-x64/{dsh,electron,runtime}` 后再打包上传（收集与校验只需要 `unsigned-artifacts/`）。
 
 ---

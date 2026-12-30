@@ -187,7 +187,7 @@ codesign --verify --deep --strict "$APP"                                        
 ls "$APP/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin"
 # 0.4.x → darwin-x64（只保留目标架构）；0.3.x → darwin-arm64  darwin-x64
 # 0.4.x 的描述符在 app.asar 内（/dsh/desktop-runtime.json），对二进制用 grep -a -o 计数：
-grep -a -o 'cua-macos/native/bin' "$APP/Contents/Resources/app.asar" | wc -l               # 9
+grep -a -o 'cua-macos/native/bin' "$APP/Contents/Resources/app.asar" | wc -l               # 10（官方 helper；自编译为 9）
 # 0.3.x 的描述符在 unpacked 目录，直接 grep -c 即可：
 # grep -c 'cua-macos/native/bin' "$APP/Contents/Resources/app.asar.unpacked/dsh/desktop-runtime.json"  # 20
 H="$(find "$APP/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-x64" -name dsh-cua-native | head -1)"
@@ -196,7 +196,7 @@ spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # 官方 
 "$APP/Contents/Resources/runtime/cli/bin/dsh" --version                 # 0.4.1-alpha.1
 ```
 
-- 0.4.x 的 `desktop-runtime.json` 有 22,500+ 文件条目，其中 `cua-macos/native/bin` helper 条目为 9 条（0.3.x 双架构为 20 条）。
+- 0.4.x 的 `desktop-runtime.json` 有 22,500+ 文件条目，其中 `cua-macos/native/bin` helper 条目在官方公证 helper 构建下为 10 条（本机自编译 helper 为 9 条；0.3.x 双架构为 20 条）。
 - 若 helper 是自行编译的（无 Developer ID，ad-hoc 签名），`spctl` 返回 `rejected` 属预期，只能用于本机验证；CI 产物使用官方 npm 包里的公证 helper，`spctl` 为 `accepted`。
 - `scripts/verify-dmg.sh` 会自动挂载 DMG 并完成以上检查（版本、架构、App 与 helper 签名、描述符 helper 条目数、内置 CLI 版本），已兼容 unpacked 与 `app.asar` 内两种描述符位置。
 
@@ -221,7 +221,7 @@ spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # 官方 
 
 - **必须选 Intel runner**：`macos-15-intel`（或 `macos-26-intel`）是 4 vCPU / 14 GB RAM / x86_64；`macos-14`、`macos-15`、`macos-26`、`macos-latest` 都是 arm64，无法产出 x64 App（`package-target.ts` 也要求 `mac-arm64` 只能在 arm64 主机上构建）。
 - **磁盘 14 GB**：完整构建（源码 + node_modules + Electron/runtime/dsh + unsigned-artifacts + DMG + zip）约 10-12 GB，构建前后各打一次 `df -h` 观察；不要在 runner 上保留旧产物或额外缓存。
-- **耗时**：`macos-15-intel` 上实测整条约 35–40 分钟（`0.3.0-rc.2` 35 分 25 秒，其中 `Build unsigned x64 DMG` 约 26.5 分钟；`0.3.0-rc.5` 40 分 24 秒，构建步骤 31 分 50 秒）；本地 16 线程 i9 首次约 30 分钟。`0.4.1-alpha.1` 尚未在 Actions 上实测，预计相近。`timeout-minutes` 至少设 240 以留余量。
+- **耗时**：`macos-15-intel` 上实测整条约 28–40 分钟（`0.3.0-rc.2` 35 分 25 秒，其中 `Build unsigned x64 DMG` 约 26.5 分钟；`0.3.0-rc.5` 40 分 24 秒，构建步骤 31 分 50 秒；`0.4.1-alpha.1` 27 分 52 秒）；本地 16 线程 i9 首次约 30 分钟。`timeout-minutes` 至少设 240 以留余量。
 - **`pnpm/action-setup` 版本**：与根 `package.json` 的 `packageManager: pnpm@11.28.5` 保持一致；`actions/setup-node` 的 `cache: pnpm` 需要先装好 pnpm 再运行。
 - **Release 权限**：workflow 需要 `permissions: contents: write`，发布步骤用内置 `GH_TOKEN: ${{ github.token }}`；已存在的 release 用 `gh release upload --clobber` 覆盖资产。
 - **触发方式**：`workflow_dispatch`（可填 `release_tag`，留空则只构建并上传 workflow artifact）或推送 `v*` 标签。
@@ -241,9 +241,9 @@ spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # 官方 
 
 ### 9.1 最终 App 内只保留目标架构 helper
 
-- 0.4.x 的桌面运行时按目标架构裁剪 Computer Use helper：构建 `mac-x64` 时，`prepare:dsh` 生成的 `desktop-runtime.json` 只登记 `darwin-x64` 的 9 个 helper 文件，`app.asar.unpacked/.../native/bin/` 下也只有 `darwin-x64`。
+- 0.4.x 的桌面运行时按目标架构裁剪 Computer Use helper：构建 `mac-x64` 时，`prepare:dsh` 生成的 `desktop-runtime.json` 只登记 `darwin-x64` 的 helper 文件（官方 npm helper 为 10 个，本机自编译 helper 为 9 个），`app.asar.unpacked/.../native/bin/` 下也只有 `darwin-x64`。
 - 但 npm 包 `@deepseek-ai/dsh-cua-macos@0.4.1-alpha.1` 仍同时带 `darwin-arm64` 与 `darwin-x64`（tgz 174 条，`native/bin` 20 条 + `cua-helper.json` 1 条），`stage.ts` 与 `patch-for-unsigned-pack.sh` 仍要求双架构齐全，不需要修改。
-- `verify-dmg.sh` 已改为只强制检查 `darwin-x64/current.json`，`darwin-arm64` 若存在仅打印提示；仍检查 `desktop-runtime.json` 的 helper 条目数（`>= 5`，0.4.1-alpha.1 实测 9）。
+- `verify-dmg.sh` 已改为只强制检查 `darwin-x64/current.json`，`darwin-arm64` 若存在仅打印提示；仍检查 `desktop-runtime.json` 的 helper 条目数（`>= 5`，0.4.1-alpha.1 的 Actions 构建实测 10，本机自编译 helper 实测 9）。
 
 ### 9.2 `desktop-runtime.json` 移入 `app.asar`
 

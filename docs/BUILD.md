@@ -111,7 +111,7 @@ CI=1 pnpm run package:desktop:mac:x64:unsigned
 7. `electron-builder`：生成 `DeepSeek Harness.app`（ad-hoc 签名 + hardened runtime），按 `asarUnpack` 把 `dsh-cua-macos/native/bin/**`、`libreoffice-kit-*`、`*.node` 等解包到 `app.asar.unpacked`（`desktop-runtime.json` 打进 `app.asar`），然后生成 DMG；
 8. `smoke-packaged-runtime.ts --unsigned`：对打包后的运行时做冒烟（CLI 离线插件装卸、web 服务、Office 技能、DOCX/XLSX/PPTX 转换等）。
 
-首次完整运行在 16 线程 i9 / 32GB 上约 **30 分钟**；GitHub Actions `macos-15-intel` 上 0.3.x 实测约 **35–40 分钟**（0.3.0-rc.5 为 40 分 24 秒，其中打包步骤 31 分 50 秒；0.4.1-alpha.1 尚未在 Actions 上实测，预计相近）。
+首次完整运行在 16 线程 i9 / 32GB 上约 **30 分钟**；GitHub Actions `macos-15-intel` 上 0.3.x 实测约 **35–40 分钟**（0.3.0-rc.5 为 40 分 24 秒，其中打包步骤 31 分 50 秒）；`0.4.1-alpha.1` 实测 **27 分 52 秒**（[run 52730273911](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/52730273911)）。
 
 ### 3.6 产物位置
 
@@ -134,7 +134,7 @@ bash scripts/verify-dmg.sh \
   "$WORK/dsh-src/apps/desktop/.desktop-build/targets/mac-x64/unsigned-artifacts/deepseek-harness-0.4.1-alpha.1-mac-x64-unsigned.dmg"
 ```
 
-`verify-dmg.sh` 会只读挂载 DMG 并检查：版本 `0.4.1-alpha.1`、主程序 `x86_64`、App 的 `codesign --verify --deep --strict`、`darwin-x64` helper receipt 存在（0.4.x 只强制要求 x64，arm64 若存在仅提示）、x64 helper 架构与签名、`desktop-runtime.json` 的 helper 条目数（unpacked 与 `app.asar` 内两种位置自动识别，0.4.1-alpha.1 为 9 条）、内置 CLI 版本。
+`verify-dmg.sh` 会只读挂载 DMG 并检查：版本 `0.4.1-alpha.1`、主程序 `x86_64`、App 的 `codesign --verify --deep --strict`、`darwin-x64` helper receipt 存在（0.4.x 只强制要求 x64，arm64 若存在仅提示）、x64 helper 架构与签名、`desktop-runtime.json` 的 helper 条目数（unpacked 与 `app.asar` 内两种位置自动识别，0.4.1-alpha.1 使用官方 helper 时为 10 条）、内置 CLI 版本。
 
 ---
 
@@ -172,6 +172,6 @@ pnpm exec tsx scripts/smoke-packaged-runtime.ts --unsigned
 - App 版本 `0.4.1-alpha.1`，主程序 `x86_64`，bundle id `com.deepseek.harness`（未签名预设）。
 - 签名：ad-hoc + hardened runtime，`codesign --verify --deep --strict` 通过，`spctl` 为 `rejected`（未公证，仅本机直接运行；跨机需 `xattr -dr com.apple.quarantine`）。
 - 内置 `DSH Computer Use.app` 仅保留 `darwin-x64`，来自官方 npm 包时保持 Developer ID 签名与公证（Team `NAN929V4UM`），`spctl` 为 `accepted`；若是自行编译的 helper（本机无证书），则为 ad-hoc 签名，需自行重签，仅用于本机验证。
-- `desktop-runtime.json` 位于 `app.asar` 的 `/dsh/desktop-runtime.json`，含 9 条 `cua-macos/native/bin` helper 条目。
+- `desktop-runtime.json` 位于 `app.asar` 的 `/dsh/desktop-runtime.json`，使用官方 npm helper 时含 10 条 `cua-macos/native/bin` helper 条目（本机自编译 helper 可能为 9 条）。
 - 未签名构建无 `app-update.yml`，不会自动更新。
 - 更多踩坑细节见 [`PITFALLS.md`](PITFALLS.md)。

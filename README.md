@@ -30,7 +30,7 @@
 
 前往 [Releases](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases) 下载。
 
-> `0.4.1-alpha.1` 的工作流默认值已更新：在 Actions 手动触发（或推送 `v0.4.1-alpha.1-intel.1` 标签）即可生成 `dsh-v0.4.1-alpha.1-intel-r1` Release。下表为已发布的 `0.3.0-rc.5` 构建（[`dsh-v0.3.0-rc.5-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.5-intel-r1)，由 [Actions run 51306869943](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/51306869943) 在 `macos-15-intel` 上构建，约 40 分钟；较早的 `0.3.0-rc.2` 构建为 [`dsh-v0.3.0-rc.2-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.2-intel-r1)）：
+> `0.4.1-alpha.1` 已由 [Actions run 52730273911](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/52730273911) 在 `macos-15-intel` 上构建并发布为 [`dsh-v0.4.1-alpha.1-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.4.1-alpha.1-intel-r1)（27 分 52 秒，DMG SHA-256 `4ebd1e5b…c12f271`，`verify-dmg.sh` 全通过）。下表为已发布的 `0.3.0-rc.5` 构建（[`dsh-v0.3.0-rc.5-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.5-intel-r1)，由 [Actions run 51306869943](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/51306869943) 在 `macos-15-intel` 上构建，约 40 分钟；较早的 `0.3.0-rc.2` 构建为 [`dsh-v0.3.0-rc.2-intel-r1`](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/releases/tag/dsh-v0.3.0-rc.2-intel-r1)）：
 
 | 文件 | 说明 |
 |---|---|
@@ -57,7 +57,7 @@ open "/Applications/DeepSeek Harness.app"
 - 官方公证的 `DSH Computer Use.app` 双架构 helper，位于
   `Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/{darwin-x64,darwin-arm64}/`，
   x64 helper 保持 Developer ID 签名与 Apple 公证（Team `NAN929V4UM`）
-- `desktop-runtime.json` 完整性清单包含 helper 条目，启动时完整性校验通过（`0.4.1-alpha.1` 起该描述符打进 `app.asar` 的 `/dsh/desktop-runtime.json`，x64 单架构 helper 为 9 条）
+- `desktop-runtime.json` 完整性清单包含 helper 条目，启动时完整性校验通过（`0.4.1-alpha.1` 起该描述符打进 `app.asar` 的 `/dsh/desktop-runtime.json`，官方 x64 单架构 helper 为 10 条；若用本机自编译 helper 则为 9 条）
 - 未签名构建**没有** `app-update.yml`，不会联系官方更新源
 
 > `0.4.1-alpha.1` 变化：上游桌面运行时策略只保留目标架构（`darwin-x64`）的 Computer Use helper，不再在 App 内保留 `darwin-arm64`；`scripts/verify-dmg.sh` 已同步只强制检查 `darwin-x64` receipt，并同时兼容 unpacked 与 `app.asar` 内两种描述符位置。
