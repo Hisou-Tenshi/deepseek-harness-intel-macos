@@ -1,6 +1,6 @@
 # 构建方法（Build Guide）
 
-本文说明如何在 **Intel（x86_64）Mac** 上从官方源码构建 DeepSeek Harness `0.4.1-alpha.1` 桌面 App（含完整原生运行时与官方公证的 Computer Use helper）并生成未签名 DMG。GitHub Actions 上运行的是同一套步骤（见 [`CI.md`](CI.md)），仓库里的 `scripts/` 被本地与 CI 共用。
+本文说明如何在 **Intel（x86_64）Mac** 上从官方源码构建 DeepSeek Harness `0.4.1-alpha.2` 桌面 App（含完整原生运行时与官方公证的 Computer Use helper）并生成未签名 DMG。GitHub Actions 上运行的是同一套步骤（见 [`CI.md`](CI.md)），仓库里的 `scripts/` 被本地与 CI 共用。
 
 > 0.4.x 的桌面运行时策略与 0.3.x 有两处不同：**只保留目标架构（`darwin-x64`）的 helper**，且 **`desktop-runtime.json` 打进 `app.asar`（`/dsh/desktop-runtime.json`）** 而不是解包在 `app.asar.unpacked/dsh/`。`scripts/verify-dmg.sh` 已适配。
 
@@ -32,11 +32,11 @@ scripts/build-local.sh
 
 脚本等价于下面第 3 节的全部步骤，产物输出到 `.work/dist/`：
 
-- `deepseek-harness-0.4.1-alpha.1-mac-x64-unsigned.dmg`
-- `DeepSeek-Harness-0.4.1-alpha.1-mac-x64-unsigned-app.zip`
+- `deepseek-harness-0.4.1-alpha.2-mac-x64-unsigned.dmg`
+- `DeepSeek-Harness-0.4.1-alpha.2-mac-x64-unsigned-app.zip`
 - `SHA256SUMS.txt`
 
-可选环境变量：`DSH_TAG`、`DSH_REPO`、`WORK_DIR`、`NPM_REGISTRY`、`PNPM_REGISTRY`。`DSH_TAG` 默认 `dsh-v0.4.1-alpha.1`，可指向任意上游 tag。
+可选环境变量：`DSH_TAG`、`DSH_REPO`、`WORK_DIR`、`NPM_REGISTRY`、`PNPM_REGISTRY`。`DSH_TAG` 默认 `dsh-v0.4.1-alpha.2`，可指向任意上游 tag。
 
 ---
 
@@ -45,7 +45,7 @@ scripts/build-local.sh
 ### 3.1 获取源码
 
 ```sh
-export DSH_TAG=dsh-v0.4.1-alpha.1
+export DSH_TAG=dsh-v0.4.1-alpha.2
 export WORK=/tmp/dsh-build
 mkdir -p "$WORK"
 git clone --depth 1 --branch "$DSH_TAG" \
@@ -75,13 +75,13 @@ NPM_REGISTRY=https://registry.npmjs.org \
 
 脚本做的事：
 
-1. 下载 `https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.4.1-alpha.1.tgz`（共 174 个条目）；
+1. 下载 `https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.4.1-alpha.2.tgz`（共 174 个条目，sha256 `0a350652…0bad6b`）；
 2. 解出 `package/native/bin`（`darwin-arm64` + `darwin-x64` 两套应用，各 10 个条目）与 `package/cua-helper.json`（1 个条目）；
-3. 调用上游 `pnpm exec tsx scripts/cua-helper/stage.ts --from <artifact>`，校验 `sourceDigest`（`9d7b1ea6…`）与各应用内容摘要后写入 `packages/computer-use/cua-macos/`。
+3. 调用上游 `pnpm exec tsx scripts/cua-helper/stage.ts --from <artifact>`，校验 `sourceDigest`（`216c284a…`）与各应用内容摘要后写入 `packages/computer-use/cua-macos/`。
 
-期望输出：`CUA helper staged for source digest 9d7b1ea6ad368ec44d9276d3168800541e747f8ae6bc827c46fb23c4b769c407`。
+期望输出：`CUA helper staged for source digest 216c284a55a4f07391b0826a48c1935198fd729ca422b1ccc6426643f2f1e481`。
 
-> 0.4.x 的 npm 包仍然带双架构 helper（`cua-helper.json` 中 x64 bundle `cbd70bcc…`、arm64 bundle `284e5e98…`），`stage.ts` 也要求两者齐全；**只保留 `darwin-x64` 是上游桌面运行时打包阶段按目标架构裁剪的结果**，最终 App 内只有 x64。
+> 0.4.x 的 npm 包仍然带双架构 helper（`cua-helper.json` 中 x64 bundle `34c41b86…`、arm64 bundle `ceca0500…`），`stage.ts` 也要求两者齐全；**只保留 `darwin-x64` 是上游桌面运行时打包阶段按目标架构裁剪的结果**，最终 App 内只有 x64。
 
 ### 3.4 让 `pnpm pack` 保留 helper
 
@@ -91,7 +91,7 @@ bash "$OLDPWD/scripts/patch-for-unsigned-pack.sh" "$WORK/dsh-src"
 
 - 把 `packages/computer-use/cua-macos/native/.gitignore` 改名为 `.gitignore.bak`（否则 `bin/` 被忽略）；
 - 在 `packages/computer-use/cua-macos/` 新建空 `.npmignore`（覆盖根 `.gitignore` 对 `cua-helper.json` 的忽略）；
-- 试打包 `@deepseek-ai/dsh-cua-macos` 并确认 tgz 含 `package/native/bin/` 条目（20 个）与 `package/cua-helper.json`（1 个），输出 `probe tarball: native/bin entries=20, cua-helper.json entries=1`（0.4.1-alpha.1 打出的 tgz 共 174 个条目；0.3.0-rc.2 时为 173 个）。
+- 试打包 `@deepseek-ai/dsh-cua-macos` 并确认 tgz 含 `package/native/bin/` 条目（20 个）与 `package/cua-helper.json`（1 个），输出 `probe tarball: native/bin entries=20, cua-helper.json entries=1`（0.4.1-alpha.1 / 0.4.1-alpha.2 打出的 tgz 共 174 个条目；0.3.0-rc.2 时为 173 个）。
 
 ### 3.5 执行完整打包
 
@@ -111,14 +111,14 @@ CI=1 pnpm run package:desktop:mac:x64:unsigned
 7. `electron-builder`：生成 `DeepSeek Harness.app`（ad-hoc 签名 + hardened runtime），按 `asarUnpack` 把 `dsh-cua-macos/native/bin/**`、`libreoffice-kit-*`、`*.node` 等解包到 `app.asar.unpacked`（`desktop-runtime.json` 打进 `app.asar`），然后生成 DMG；
 8. `smoke-packaged-runtime.ts --unsigned`：对打包后的运行时做冒烟（CLI 离线插件装卸、web 服务、Office 技能、DOCX/XLSX/PPTX 转换等）。
 
-首次完整运行在 16 线程 i9 / 32GB 上约 **30 分钟**；GitHub Actions `macos-15-intel` 上 0.3.x 实测约 **35–40 分钟**（0.3.0-rc.5 为 40 分 24 秒，其中打包步骤 31 分 50 秒）；`0.4.1-alpha.1` 实测 **27 分 52 秒**（[run 52730273911](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/52730273911)）。
+首次完整运行在 16 线程 i9 / 32GB 上约 **30 分钟**；GitHub Actions `macos-15-intel` 上 0.3.x 实测约 **35–40 分钟**（0.3.0-rc.5 为 40 分 24 秒，其中打包步骤 31 分 50 秒）；`0.4.1-alpha.1` 实测 **27 分 52 秒**（[run 52730273911](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/52730273911)）；`0.4.1-alpha.2` 实测 **22 分 07 秒**（[run 53239456643](https://github.com/Hisou-Tenshi/deepseek-harness-intel-macos/actions/runs/53239456643)）。
 
 ### 3.6 产物位置
 
 ```text
 apps/desktop/.desktop-build/targets/mac-x64/
 ├── unsigned-artifacts/
-│   ├── deepseek-harness-0.4.1-alpha.1-mac-x64-unsigned.dmg
+│   ├── deepseek-harness-0.4.1-alpha.2-mac-x64-unsigned.dmg
 │   └── mac/DeepSeek Harness.app
 ├── dsh/                      # 打包进 App 的 dsh 运行时（desktop-runtime.json 会被打进 app.asar）
 ├── runtime/                  # Node / Python / pnpm 等主运行时
@@ -131,10 +131,10 @@ apps/desktop/.desktop-build/targets/mac-x64/
 
 ```sh
 bash scripts/verify-dmg.sh \
-  "$WORK/dsh-src/apps/desktop/.desktop-build/targets/mac-x64/unsigned-artifacts/deepseek-harness-0.4.1-alpha.1-mac-x64-unsigned.dmg"
+  "$WORK/dsh-src/apps/desktop/.desktop-build/targets/mac-x64/unsigned-artifacts/deepseek-harness-0.4.1-alpha.2-mac-x64-unsigned.dmg"
 ```
 
-`verify-dmg.sh` 会只读挂载 DMG 并检查：版本 `0.4.1-alpha.1`、主程序 `x86_64`、App 的 `codesign --verify --deep --strict`、`darwin-x64` helper receipt 存在（0.4.x 只强制要求 x64，arm64 若存在仅提示）、x64 helper 架构与签名、`desktop-runtime.json` 的 helper 条目数（unpacked 与 `app.asar` 内两种位置自动识别，0.4.1-alpha.1 使用官方 helper 时为 10 条）、内置 CLI 版本。
+`verify-dmg.sh` 会只读挂载 DMG 并检查：版本 `0.4.1-alpha.2`、主程序 `x86_64`、App 的 `codesign --verify --deep --strict`、`darwin-x64` helper receipt 存在（0.4.x 只强制要求 x64，arm64 若存在仅提示）、x64 helper 架构/签名与 `spctl` 公证状态、`cua-helper.json` 版本/团队/x64 bundle 与 `current.json` 的对应、`desktop-runtime.json` 的 release 版本与 helper 条目数（unpacked 与 `app.asar` 内两种位置自动识别，0.4.1-alpha.2 使用官方 helper 时为 10 条 / 22,624 文件 / 396 共享包）、`dsh-cua-*` 与 `dsh-desktop-host` 包版本、unpacked 额外原生包（`sherpa-onnx-darwin-x64`、`@vscode/ripgrep-darwin-x64`、`node-pty`、`pako`、`brotli`、`libreoffice-kit*`）以及内置 CLI 版本。
 
 ---
 
@@ -153,7 +153,7 @@ pnpm --dir apps/desktop-host pack \
 cd apps/desktop
 export DSH_DESKTOP_UNSIGNED=1 DSH_DESKTOP_APP_ID=com.deepseek.harness \
        DSH_DESKTOP_TARGET_PLATFORM=darwin DSH_DESKTOP_TARGET_ARCH=x64 \
-       DSH_DESKTOP_BUILD_VERSION=0.4.1-alpha.1 CSC_IDENTITY_AUTO_DISCOVERY=false CI=1
+       DSH_DESKTOP_BUILD_VERSION=0.4.1-alpha.2 CSC_IDENTITY_AUTO_DISCOVERY=false CI=1
 # 3) 依次重跑
 pnpm run prepare:packages
 pnpm run prepare:dsh
@@ -169,7 +169,7 @@ pnpm exec tsx scripts/smoke-packaged-runtime.ts --unsigned
 
 ## 5. 结果说明
 
-- App 版本 `0.4.1-alpha.1`，主程序 `x86_64`，bundle id `com.deepseek.harness`（未签名预设）。
+- App 版本 `0.4.1-alpha.2`，主程序 `x86_64`，bundle id `com.deepseek.harness`（未签名预设）。
 - 签名：ad-hoc + hardened runtime，`codesign --verify --deep --strict` 通过，`spctl` 为 `rejected`（未公证，仅本机直接运行；跨机需 `xattr -dr com.apple.quarantine`）。
 - 内置 `DSH Computer Use.app` 仅保留 `darwin-x64`，来自官方 npm 包时保持 Developer ID 签名与公证（Team `NAN929V4UM`），`spctl` 为 `accepted`；若是自行编译的 helper（本机无证书），则为 ad-hoc 签名，需自行重签，仅用于本机验证。
 - `desktop-runtime.json` 位于 `app.asar` 的 `/dsh/desktop-runtime.json`，使用官方 npm helper 时含 10 条 `cua-macos/native/bin` helper 条目（本机自编译 helper 可能为 9 条）。

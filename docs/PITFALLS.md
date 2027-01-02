@@ -1,6 +1,6 @@
 # 避坑清单（Pitfalls）
 
-本页记录在 Intel Mac 上从官方源码构建 DeepSeek Harness 桌面 App（含 Computer Use 完整原生能力）并打包 DMG 时实际踩到的坑与对应解法。大部分结论来自 2026-12-15 对 `0.3.0-rc.2` 在 `macOS 26.7.3 (25G342)` / `Intel Core i9-9980HK` / `x86_64` 上的真实构建，以及随后在 GitHub Actions `macos-15-intel` 上的复现；**2026-12-30 已在 `0.4.1-alpha.1`（macOS 15.8.5 / 同款 i9 / `x86_64`）上复核，0.4.x 的差异集中记录在第 9 节**，文中标注了版本的数字请按对应版本理解。
+本页记录在 Intel Mac 上从官方源码构建 DeepSeek Harness 桌面 App（含 Computer Use 完整原生能力）并打包 DMG 时实际踩到的坑与对应解法。大部分结论来自 2026-12-15 对 `0.3.0-rc.2` 在 `macOS 26.7.3 (25G342)` / `Intel Core i9-9980HK` / `x86_64` 上的真实构建，以及随后在 GitHub Actions `macos-15-intel` 上的复现；**2026-12-30 已在 `0.4.1-alpha.1`、2027-01-02 已在 `0.4.1-alpha.2`（macOS 15.8.5 / 同款 i9 / `x86_64`）上复核，0.4.x 的差异集中记录在第 9 节**，文中标注了版本的数字请按对应版本理解。
 
 ---
 
@@ -17,7 +17,7 @@
 | npm `@deepseek-ai/dsh@0.3.0-rc.2` | 平台无关 CLI，`engines.node = ^24.22.3 \|\| >=26.13.1` |
 | npm `@deepseek-ai/dsh-cua-macos@0.3.0-rc.2` | 内置 `native/bin/darwin-x64` 与 `darwin-arm64` 两套**已 Developer ID 签名并公证**的 helper |
 
-结论：Intel Mac 上 0.3.0-rc.2 的官方可用形态是 npm CLI + `cua-macos` 的 x64 helper；若需要桌面 App 外壳，只能从源码自建，并把 npm 包里的官方公证 helper 补进构建产物。`0.4.1-alpha.1` 仍是同一形态：npm 上已有同版本的 `@deepseek-ai/dsh-cua-macos`（内置官方公证 helper），Intel 桌面 App 仍需自建。
+结论：Intel Mac 上 0.3.0-rc.2 的官方可用形态是 npm CLI + `cua-macos` 的 x64 helper；若需要桌面 App 外壳，只能从源码自建，并把 npm 包里的官方公证 helper 补进构建产物。`0.4.1-alpha.2` 仍是同一形态：npm 上已有同版本的 `@deepseek-ai/dsh-cua-macos`（内置官方公证 helper），Intel 桌面 App 仍需自建。
 
 ---
 
@@ -90,18 +90,19 @@ DeepSeek Harness.app/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deep
 
    ```sh
    curl -fL -o dsh-cua-macos.tgz \
-     https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.4.1-alpha.1.tgz
+     https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.4.1-alpha.2.tgz
    mkdir -p /tmp/cua-helper-artifact/native
    tar -xzf dsh-cua-macos.tgz -C /tmp/cua-helper-artifact \
      --strip-components=1 package/native/bin package/cua-helper.json
    ```
 
-   （`scripts/fetch-cua-helper.sh` 已封装此步骤。）`0.4.1-alpha.1` 的 tgz 共 174 个条目，其中 `package/native/bin/` 20 个（`darwin-arm64` 与 `darwin-x64` 各 10 个）、`package/cua-helper.json` 1 个。
+   （`scripts/fetch-cua-helper.sh` 已封装此步骤。）`0.4.1-alpha.1` / `0.4.1-alpha.2` 的 tgz 均共 174 个条目，其中 `package/native/bin/` 20 个（`darwin-arm64` 与 `darwin-x64` 各 10 个）、`package/cua-helper.json` 1 个。
 
 2. 用官方 staging 脚本写入源码包：
 
    ```sh
    pnpm exec tsx scripts/cua-helper/stage.ts --from /tmp/cua-helper-artifact
+   # 0.4.1-alpha.2 → CUA helper staged for source digest 216c284a55a4f07391b0826a48c1935198fd729ca422b1ccc6426643f2f1e481
    # 0.4.1-alpha.1 → CUA helper staged for source digest 9d7b1ea6ad368ec44d9276d3168800541e747f8ae6bc827c46fb23c4b769c407
    # 0.3.0-rc.2  → CUA helper staged for source digest 196e323f092778e58a9df6958fa31358950c580aeebdb5b5719bded1a0e83f14
    ```
@@ -115,7 +116,7 @@ DeepSeek Harness.app/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deep
 - 解法（`scripts/patch-for-unsigned-pack.sh`）：
   - `mv packages/computer-use/cua-macos/native/.gitignore packages/computer-use/cua-macos/native/.gitignore.bak`
   - 在包根新建空文件 `packages/computer-use/cua-macos/.npmignore`（覆盖根 `.gitignore`）
-  - 自检：`pnpm pack --filter @deepseek-ai/dsh-cua-macos --pack-destination /tmp/probe`，确认 tgz 从 152 项变为 173 项（`0.3.0-rc.2` 的数字），其中 20 个 `package/native/bin/` 条目 + 1 个 `package/cua-helper.json`；`0.4.1-alpha.1` 打出的 tgz 共 174 项，探针输出 `native/bin entries=20, cua-helper.json entries=1`。
+  - 自检：`pnpm pack --filter @deepseek-ai/dsh-cua-macos --pack-destination /tmp/probe`，确认 tgz 从 152 项变为 173 项（`0.3.0-rc.2` 的数字），其中 20 个 `package/native/bin/` 条目 + 1 个 `package/cua-helper.json`；`0.4.1-alpha.1` / `0.4.1-alpha.2` 打出的 tgz 共 174 项，探针输出 `native/bin entries=20, cua-helper.json entries=1`。
   - `patch-for-unsigned-pack.sh` 会检查暂存目录同时存在 `darwin-x64` 与 `darwin-arm64` receipt（0.4.x 的 npm 包与暂存目录仍是双架构，符合检查）；**最终 App 里只剩 `darwin-x64` 是上游桌面运行时按目标架构裁剪的结果**（见第 9 节），不是 helper 丢失。
 
 ---
@@ -177,11 +178,11 @@ pnpm exec tsx scripts/smoke-packaged-runtime.ts --unsigned
 
 ## 5. 构建产物检查清单
 
-构建完成后逐项核对，避免“构建成功但功能缺失”。下面是 `0.4.1-alpha.1`（0.4.x 布局）的版本：
+构建完成后逐项核对，避免“构建成功但功能缺失”。下面是 `0.4.1-alpha.2`（0.4.x 布局）的版本：
 
 ```sh
 APP=".../unsigned-artifacts/mac/DeepSeek Harness.app"
-/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist"   # 0.4.1-alpha.1
+/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist"   # 0.4.1-alpha.2
 lipo -archs "$APP/Contents/MacOS/DeepSeek Harness"                                         # x86_64
 codesign --verify --deep --strict "$APP"                                                   # valid on disk
 ls "$APP/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin"
@@ -193,12 +194,12 @@ grep -a -o 'cua-macos/native/bin' "$APP/Contents/Resources/app.asar" | wc -l    
 H="$(find "$APP/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-x64" -name dsh-cua-native | head -1)"
 lipo -archs "$H"                                    # x86_64
 spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # 官方 helper: accepted, Notarized Developer ID
-"$APP/Contents/Resources/runtime/cli/bin/dsh" --version                 # 0.4.1-alpha.1
+"$APP/Contents/Resources/runtime/cli/bin/dsh" --version                 # 0.4.1-alpha.2
 ```
 
 - 0.4.x 的 `desktop-runtime.json` 有 22,500+ 文件条目，其中 `cua-macos/native/bin` helper 条目在官方公证 helper 构建下为 10 条（本机自编译 helper 为 9 条；0.3.x 双架构为 20 条）。
 - 若 helper 是自行编译的（无 Developer ID，ad-hoc 签名），`spctl` 返回 `rejected` 属预期，只能用于本机验证；CI 产物使用官方 npm 包里的公证 helper，`spctl` 为 `accepted`。
-- `scripts/verify-dmg.sh` 会自动挂载 DMG 并完成以上检查（版本、架构、App 与 helper 签名、描述符 helper 条目数、内置 CLI 版本），已兼容 unpacked 与 `app.asar` 内两种描述符位置。
+- `scripts/verify-dmg.sh` 会自动挂载 DMG 并完成以上检查，并进一步校验 `spctl` 公证状态、`cua-helper.json` 版本/团队/x64 bundle 与 `current.json` 的对应、`dsh-cua-*` / `dsh-desktop-host` 包版本、unpacked 额外原生包存在性；已兼容 unpacked 与 `app.asar` 内两种描述符位置。
 
 ---
 
@@ -221,7 +222,7 @@ spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # 官方 
 
 - **必须选 Intel runner**：`macos-15-intel`（或 `macos-26-intel`）是 4 vCPU / 14 GB RAM / x86_64；`macos-14`、`macos-15`、`macos-26`、`macos-latest` 都是 arm64，无法产出 x64 App（`package-target.ts` 也要求 `mac-arm64` 只能在 arm64 主机上构建）。
 - **磁盘 14 GB**：完整构建（源码 + node_modules + Electron/runtime/dsh + unsigned-artifacts + DMG + zip）约 10-12 GB，构建前后各打一次 `df -h` 观察；不要在 runner 上保留旧产物或额外缓存。
-- **耗时**：`macos-15-intel` 上实测整条约 28–40 分钟（`0.3.0-rc.2` 35 分 25 秒，其中 `Build unsigned x64 DMG` 约 26.5 分钟；`0.3.0-rc.5` 40 分 24 秒，构建步骤 31 分 50 秒；`0.4.1-alpha.1` 27 分 52 秒）；本地 16 线程 i9 首次约 30 分钟。`timeout-minutes` 至少设 240 以留余量。
+- **耗时**：`macos-15-intel` 上实测整条约 28–40 分钟（`0.3.0-rc.2` 35 分 25 秒，其中 `Build unsigned x64 DMG` 约 26.5 分钟；`0.3.0-rc.5` 40 分 24 秒，构建步骤 31 分 50 秒；`0.4.1-alpha.1` 27 分 52 秒；`0.4.1-alpha.2` 22 分 07 秒）；本地 16 线程 i9 首次约 30 分钟。`timeout-minutes` 至少设 240 以留余量。
 - **`pnpm/action-setup` 版本**：与根 `package.json` 的 `packageManager: pnpm@11.28.5` 保持一致；`actions/setup-node` 的 `cache: pnpm` 需要先装好 pnpm 再运行。
 - **Release 权限**：workflow 需要 `permissions: contents: write`，发布步骤用内置 `GH_TOKEN: ${{ github.token }}`；已存在的 release 用 `gh release upload --clobber` 覆盖资产。
 - **触发方式**：`workflow_dispatch`（可填 `release_tag`，留空则只构建并上传 workflow artifact）或推送 `v*` 标签。
@@ -237,13 +238,13 @@ spctl -a -vvv -t execute "$(dirname "$(dirname "$(dirname "$H")")")"   # 官方 
 
 ---
 
-## 9. 0.4.x（`0.4.1-alpha.1`）的差异与新增注意点
+## 9. 0.4.x（`0.4.1-alpha.1` 起，`0.4.1-alpha.2` 仍适用）的差异与新增注意点
 
 ### 9.1 最终 App 内只保留目标架构 helper
 
 - 0.4.x 的桌面运行时按目标架构裁剪 Computer Use helper：构建 `mac-x64` 时，`prepare:dsh` 生成的 `desktop-runtime.json` 只登记 `darwin-x64` 的 helper 文件（官方 npm helper 为 10 个，本机自编译 helper 为 9 个），`app.asar.unpacked/.../native/bin/` 下也只有 `darwin-x64`。
-- 但 npm 包 `@deepseek-ai/dsh-cua-macos@0.4.1-alpha.1` 仍同时带 `darwin-arm64` 与 `darwin-x64`（tgz 174 条，`native/bin` 20 条 + `cua-helper.json` 1 条），`stage.ts` 与 `patch-for-unsigned-pack.sh` 仍要求双架构齐全，不需要修改。
-- `verify-dmg.sh` 已改为只强制检查 `darwin-x64/current.json`，`darwin-arm64` 若存在仅打印提示；仍检查 `desktop-runtime.json` 的 helper 条目数（`>= 5`，0.4.1-alpha.1 的 Actions 构建实测 10，本机自编译 helper 实测 9）。
+- 但 npm 包 `@deepseek-ai/dsh-cua-macos@0.4.1-alpha.2` 仍同时带 `darwin-arm64` 与 `darwin-x64`（tgz 174 条，`native/bin` 20 条 + `cua-helper.json` 1 条），`stage.ts` 与 `patch-for-unsigned-pack.sh` 仍要求双架构齐全，不需要修改。
+- `verify-dmg.sh` 已改为只强制检查 `darwin-x64/current.json`，`darwin-arm64` 若存在仅打印提示；仍检查 `desktop-runtime.json` 的 helper 条目数（`>= 5`，0.4.1-alpha.2 的 Actions 构建实测 10，本机自编译 helper 实测 9），并要求 `cua-helper.json` 的 x64 bundle 与 `current.json` 一致、helper `spctl` 为 `Notarized Developer ID`。
 
 ### 9.2 `desktop-runtime.json` 移入 `app.asar`
 

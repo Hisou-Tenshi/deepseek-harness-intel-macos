@@ -10,7 +10,7 @@ unsigned build artifacts.
 
 Upstream and bundled components keep their own licenses:
 
-- DeepSeek Harness (deepseek-ai/deepseek-harness, tag dsh-v0.4.1-alpha.1)
+- DeepSeek Harness (deepseek-ai/deepseek-harness, tag dsh-v0.4.1-alpha.2)
   License: MIT (Copyright (c) 2026 DeepSeek)
   Source:  https://github.com/deepseek-ai/deepseek-harness
   Note:    the build outputs (DMG / app zip) are derivative works of the upstream
@@ -18,11 +18,11 @@ Upstream and bundled components keep their own licenses:
            DeepSeek's brand guidelines. This repository is an unofficial community
            build and is not affiliated with or endorsed by DeepSeek.
 
-- @deepseek-ai/dsh-cua-macos@0.4.1-alpha.1 (official notarized Computer Use helper,
+- @deepseek-ai/dsh-cua-macos@0.4.1-alpha.2 (official notarized Computer Use helper,
   "DSH Computer Use.app" for darwin-x64 and darwin-arm64; 0.4.x desktop builds keep
   only the target-architecture darwin-x64 helper in the app bundle)
   License: MIT
-  Source:  https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.4.1-alpha.1.tgz
+  Source:  https://registry.npmjs.org/@deepseek-ai/dsh-cua-macos/-/dsh-cua-macos-0.4.1-alpha.2.tgz
   Note:    the helper applications are copied unmodified from the published npm
            package; their Developer ID signature and Apple notarization (Team
            NAN929V4UM) are preserved.
